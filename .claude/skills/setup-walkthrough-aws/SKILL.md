@@ -70,6 +70,15 @@ aws cloudformation deploy \
   --region "$AWS_REGION"
 ```
 
+`PostgresEngineVersion` (default `17.12`) sets the RDS PostgreSQL engine version. AWS retires minor versions, so if the
+deploy is rejected, list what the region offers and pass a current one with
+`PostgresEngineVersion=<version>` in `--parameter-overrides`:
+
+```bash
+aws rds describe-db-engine-versions --engine postgres --region "$AWS_REGION" \
+  --query 'DBEngineVersions[].EngineVersion' --output text
+```
+
 Capture outputs:
 
 ```bash
