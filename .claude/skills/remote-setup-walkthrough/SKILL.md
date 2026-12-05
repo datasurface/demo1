@@ -1,6 +1,6 @@
 ---
 name: remote-setup-walkthrough
-description: Set up demo1 on a remote self-managed Kubernetes cluster over SSH with external PostgreSQL, RWX storage, Airflow 3.3, administrator-managed Kubernetes Secrets, and the current infrastructure DAG. Use for on-premises or private Kubernetes rather than EKS or AKS.
+description: Set up demo1 on a remote self-managed Kubernetes cluster over SSH with external PostgreSQL, RWX storage, Airflow 3.4, administrator-managed Kubernetes Secrets, and the current infrastructure DAG. Use for on-premises or private Kubernetes rather than EKS or AKS.
 ---
 
 # Remote Kubernetes setup
@@ -9,7 +9,7 @@ This path adapts the local demo1 setup to a cluster reached over SSH. It uses:
 
 - separate external PostgreSQL databases for Airflow metadata and DataSurface merge data;
 - a storage class that supports `ReadWriteMany` for both shared cache claims;
-- Airflow 3.3 with the tested DataSurface Airflow image;
+- Airflow 3.4 with the tested DataSurface Airflow image;
 - namespace-local Kubernetes Secrets by default;
 - current ring-0 artifacts and infrastructure-DAG model merge.
 
@@ -39,7 +39,7 @@ export MERGE_DB_HOST="<merge-postgres-host>"
 export PG_USER="<postgres-user>"
 export MODEL_REPO="<owner/model-repo>"
 export AIRFLOW_REPO="<owner/airflow-repo>"
-export DATASURFACE_VERSION="${DATASURFACE_VERSION:-1.51.3}"
+export DATASURFACE_VERSION="${DATASURFACE_VERSION:-1.56.2}"
 export AIRFLOW_CHART_VERSION="${AIRFLOW_CHART_VERSION:-1.22.0}"
 
 export SSH_CMD="ssh -i $SSH_KEY $SSH_USER@$SSH_HOST"
@@ -103,8 +103,8 @@ Update:
 - `eco.py`: Git owner and repository;
 - `rte_demo.py`: namespace, merge host, and `MERGE_DBNAME` (set it to the merge database
   created in Step 1, e.g. `demo_merge`; the starter default is `merge_db`), `ReadWriteMany`
-  Git cache, selected storage class, and DataSurface image `v1.51.3`;
-- `requirements.txt`: `datasurface==1.51.3`.
+  Git cache, selected storage class, and DataSurface image `v1.56.2`;
+- `requirements.txt`: `datasurface==1.56.2`.
 
 Both cache claims must remain shared. They are controlled by one `GitCacheConfig`:
 
@@ -159,7 +159,7 @@ Use:
 python -m datasurface.entrypoints.platform generatePlatformBootstrap
 ```
 
-inside the `v1.51.3` image. Require these four artifacts:
+inside the `v1.56.2` image. Require these four artifacts:
 
 ```text
 kubernetes-bootstrap.yaml
@@ -201,7 +201,7 @@ Update `$REMOTE_AIRFLOW_VALUES` with:
 - `https://github.com/${AIRFLOW_REPO}.git`;
 - the RWX storage class for logs and the appropriate class for Redis/workers;
 - the current tested Airflow tag
-  `3.3.0-azure-supported-merge-drivers-20260714`;
+  `3.4.0-azure-sf`;
 - production-appropriate Airflow admin credentials.
 
 Keep the custom Airflow image repository:
@@ -423,7 +423,7 @@ $SSH_CMD "kubectl exec -n '$NAMESPACE' deployment/airflow-scheduler -c scheduler
   env AIRFLOW__LOGGING__LOGGING_LEVEL=ERROR airflow version"
 ```
 
-Require Airflow 3.3.x with `CeleryExecutor`, one Ready worker on each expected eligible node,
+Require Airflow 3.4.x with `CeleryExecutor`, one Ready worker on each expected eligible node,
 Ready core pods, both cache PVCs Bound with RWX and the configured storage class, a completed
 ring-1 Job, no DAG import errors, and a successful infrastructure run. A bound
 `git-cache-pvc` does not make the environment ready when `git-cache-pvc-compiled-models` is absent

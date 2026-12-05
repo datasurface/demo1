@@ -1,13 +1,13 @@
 ---
 name: setup-walkthrough
-description: Set up the demo1 DataSurface Yellow SCD4 environment on Docker Desktop Kubernetes with Airflow 3.3, local Kubernetes Secrets, and the generated infrastructure DAG. Use for a new or rebuilt local demo1 environment.
+description: Set up the demo1 DataSurface Yellow SCD4 environment on Docker Desktop Kubernetes with Airflow 3.4, local Kubernetes Secrets, and the generated infrastructure DAG. Use for a new or rebuilt local demo1 environment.
 ---
 
 # Local DataSurface setup walkthrough
 
 This is the current Docker Desktop path for the `demo1` model. It uses:
 
-- DataSurface `1.51.3`;
+- DataSurface `1.56.2`;
 - Airflow `3.3.0`;
 - SCD4 platform `Demo_PSP`;
 - Docker Compose PostgreSQL for Airflow metadata and the merge database;
@@ -31,7 +31,7 @@ the split plan → publish flow (and plan → ESO reconcile → publish on cloud
 
 ```bash
 NAMESPACE=${NAMESPACE:-demo1}
-DATASURFACE_VERSION=${DATASURFACE_VERSION:-1.51.3}
+DATASURFACE_VERSION=${DATASURFACE_VERSION:-1.56.2}
 AIRFLOW_CHART_VERSION=${AIRFLOW_CHART_VERSION:-1.22.0}
 MODEL_REPO=<owner/model-repo>
 AIRFLOW_REPO=<owner/dag-repo>
@@ -122,13 +122,13 @@ Update:
 The checked-in baseline is:
 
 ```python
-DATASURFACE_VERSION = "1.51.3"
+DATASURFACE_VERSION = "1.56.2"
 ```
 
 and:
 
 ```text
-registry.gitlab.com/datasurface-inc/datasurface/datasurface:v1.51.3
+registry.gitlab.com/datasurface-inc/datasurface/datasurface:v1.56.2
 ```
 
 Validate before publishing:
@@ -292,7 +292,7 @@ git -C "$DAG_CLONE" push origin main
 If the repo is initially empty, create and push its `main` branch before installing Airflow so
 git-sync has a valid remote ref.
 
-## 8. Install Airflow 3.3
+## 8. Install Airflow 3.4
 
 ```bash
 export AIRFLOW_VALUES=helm/airflow-values.yaml

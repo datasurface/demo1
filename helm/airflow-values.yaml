@@ -12,7 +12,7 @@ apiSecretKeySecretName: airflow-api-secret-key-external
 images:
   airflow:
     repository: registry.gitlab.com/datasurface-inc/datasurface/airflow
-    tag: "3.3.0-azure-supported-merge-drivers-20260714"
+    tag: "3.4.0-azure-sf"
 
 # Registry secret for pulling custom Airflow image from GitLab
 # The secret must be created before helm install (see setup walkthrough Step 4)

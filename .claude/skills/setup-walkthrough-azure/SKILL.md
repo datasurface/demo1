@@ -1,13 +1,13 @@
 ---
 name: setup-walkthrough-azure
-description: Set up demo1 on Azure AKS with PostgreSQL Flexible Server, Azure SQL, Azure Files NFS, Airflow 3.3, administrator-managed Kubernetes Secrets, and the generated SCD4 infrastructure DAG. Use for a new or rebuilt Azure demo1 environment; optionally add ESO.
+description: Set up demo1 on Azure AKS with PostgreSQL Flexible Server, Azure SQL, Azure Files NFS, Airflow 3.4, administrator-managed Kubernetes Secrets, and the generated SCD4 infrastructure DAG. Use for a new or rebuilt Azure demo1 environment; optionally add ESO.
 ---
 
 # DataSurface Azure AKS setup walkthrough
 
 The starter path uses:
 
-- DataSurface `1.51.3`;
+- DataSurface `1.56.2`;
 - Airflow `3.3.0` with the supported merge-database drivers;
 - AKS, PostgreSQL Flexible Server for Airflow metadata, and Azure SQL for the merge database;
 - Azure Files NFS for both RWX cache claims and log storage;
@@ -43,7 +43,7 @@ PG_SERVER_NAME=<globally-unique-pg-name>
 PG_ADMIN_USER=<pg-admin>
 SQL_SERVER_NAME=<globally-unique-sql-name>
 SQL_ADMIN_USER=<sql-admin>
-DATASURFACE_VERSION=${DATASURFACE_VERSION:-1.51.3}
+DATASURFACE_VERSION=${DATASURFACE_VERSION:-1.56.2}
 AIRFLOW_CHART_VERSION=${AIRFLOW_CHART_VERSION:-1.22.0}
 MODEL_REPO=<owner/model-repo>
 AIRFLOW_REPO=<owner/dag-repo>
@@ -274,7 +274,7 @@ Update:
 
 - `eco.py` to import `createDemoRTE` from `rte_azure` and use `MODEL_REPO`;
 - `rte_azure.py` placeholders for namespace, SQL FQDN, and PostgreSQL FQDN;
-- DataSurface image tag to `v1.51.3`;
+- DataSurface image tag to `v1.56.2`;
 - keep `externalSecretProvider=None`.
 
 Create a non-committed values file:
@@ -312,7 +312,7 @@ git diff --check
 ```
 
 The checked-in Airflow image is
-`registry.gitlab.com/datasurface-inc/datasurface/airflow:3.3.0-azure-supported-merge-drivers-20260714`.
+`registry.gitlab.com/datasurface-inc/datasurface/airflow:3.4.0-azure-sf`.
 It supplies the SQL Server merge drivers. The starter does not require Key Vault SDKs in Airflow.
 
 ## 5. Publish a stable model release
@@ -461,7 +461,7 @@ git -C "$DAG_CLONE" commit -m "Refresh generated DataSurface DAGs"
 git -C "$DAG_CLONE" push origin main
 ```
 
-## 9. Install Airflow 3.3 and secret-read RBAC
+## 9. Install Airflow 3.4 and secret-read RBAC
 
 ```bash
 AIRFLOW_WORKER_REPLICAS=${AIRFLOW_WORKER_REPLICAS:-$(
