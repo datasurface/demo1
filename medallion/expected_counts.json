@@ -1,0 +1,23 @@
+{
+  "description": "Expected row counts for the demo1 medallion pilot (medallion/sql/10_shop_source.sql, then 60_source_change.sql). test_medallion.py checks these numbers against the DataTransformer logic.",
+  "initial_load": {
+    "source": {"customers": 10, "orders": 31},
+    "bronze": {"ShopDB.customers": 10, "ShopDB.orders": 31},
+    "silver": {"OrdersChecked.clean": 24, "OrdersChecked.poison_rows": 8, "rejected_orders": 7},
+    "gold": {"OrderReporting.orders_live": 24, "OrderReporting.customers_live": 10},
+    "quality_monitor": {"OrderQualityMonitor.rejected_orders_live_rows": 8, "rejected_orders": 7},
+    "poison_rows_by_rule": {"ORD-001": 1, "ORD-002": 3, "ORD-003": 2, "ORD-004": 1, "ORD-005": 1},
+    "rejected_order_ids": ["O0025", "O0026", "O0027", "O0028", "O0029", "O0030", "O0031"],
+    "orders_failing_more_than_one_rule": {"O0031": ["ORD-002", "ORD-003"]}
+  },
+  "after_change": {
+    "source": {"customers": 10, "orders": 33},
+    "bronze": {"ShopDB.customers": 10, "ShopDB.orders": 33},
+    "silver": {"OrdersChecked.clean": 26, "OrdersChecked.poison_rows": 8, "rejected_orders": 7},
+    "gold": {"OrderReporting.orders_live": 26, "OrderReporting.customers_live": 10},
+    "quality_monitor": {"OrderQualityMonitor.rejected_orders_live_rows": 8, "rejected_orders": 7},
+    "poison_rows_by_rule": {"ORD-001": 1, "ORD-002": 3, "ORD-003": 2, "ORD-004": 1, "ORD-005": 1},
+    "rejected_order_ids": ["O0025", "O0026", "O0027", "O0029", "O0030", "O0031", "O0033"],
+    "orders_failing_more_than_one_rule": {"O0031": ["ORD-002", "ORD-003"]}
+  }
+}

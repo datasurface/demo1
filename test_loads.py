@@ -74,7 +74,10 @@ class TestEcosystem(unittest.TestCase):
         graph: EcosystemPipelineGraph = ecosys.getGraph()
         self.assertIsNotNone(graph)
         scd4_root: Optional[PlatformPipelineGraph] = graph.roots.get(scd4_dp.name)
-        self.assertIsNone(scd4_root)
+        # The medallion model (bronze ShopDB, silver OrdersChecked, gold OrderReporting) builds a pipeline graph.
+        self.assertIsNotNone(scd4_root)
+        assert scd4_root is not None
+        self.assertEqual({"OrderQualityCheck", "OrderReporting", "OrderQualityMonitor"}, set(scd4_root.workspaces.keys()))
 
     def test_all_starter_rte_variants_lint_with_customer_values(self):
         pinned_version: str = pinnedDataSurfaceVersion()

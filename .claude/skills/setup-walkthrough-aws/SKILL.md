@@ -220,7 +220,7 @@ kubectl delete pod db-setup
 
 Update:
 
-- `eco.py` to import `createDemoRTE` from `rte_aws` and use `MODEL_REPO`;
+- `eco.py` to import `createDemoRTE` from `rte_aws`, use `MODEL_REPO`, and set `SOURCE_DB_HOST` to the RDS endpoint (medallion model);
 - `rte_aws.py` placeholders for namespace, RDS PostgreSQL endpoint, and AWS account;
 - DataSurface image tag to `v1.56.2`;
 - keep `externalSecretProvider=None`.
@@ -268,7 +268,7 @@ stable GitHub Release. Do not delete all historical tags/releases.
 
 ```bash
 git remote set-url origin "https://github.com/${MODEL_REPO}.git"
-git add eco.py rte_aws.py requirements.txt
+git add eco.py rte_aws.py requirements.txt teams dt Demo_PSP_dsg_platform_mapping.json
 git commit -m "Configure DataSurface for AWS EKS"
 git push -u origin main
 
@@ -530,6 +530,14 @@ Only when requested:
 
 Use `create-k8-credential` for the exact keys and remote naming. Do not give Airflow pods direct
 Secrets Manager permissions.
+
+## Medallion model (bronze, silver, gold)
+
+demo1 ships a small medallion model (`teams/shop_team.py`, `dt/orders_quality.py`,
+`Demo_PSP_dsg_platform_mapping.json`). Besides the steps above it needs a `shop_db` source database, four database logins, the
+Kubernetes Secrets `shop-source` and `shop-dt`, and two grant scripts that run after the reconcile DAG has created the
+schemas. Follow `medallion/README.md` ("Deploying on AWS") for the order, and compare results with
+`medallion/expected_counts.json`. Never give the DataTransformer the merge credential `postgres-demo-merge`; it runs as `shop-dt` only.
 
 ## Simulator and teardown
 
