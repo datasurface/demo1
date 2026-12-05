@@ -1,8 +1,12 @@
 name: Pull Request Check
 
 on:
+  # Use pull_request_target only (never pull_request_review): GitHub withholds repository secrets
+  # from pull_request_review on fork PRs, and skipping a required check via job-level `if:` turns
+  # the required status green. Pair this workflow with branch protection requiring approvals so
+  # dismissing a review blocks merge natively, while `unlabeled` re-runs immediately on label removal.
   pull_request_target:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -39,15 +43,63 @@ jobs:
         username: ${{ secrets.GITLAB_USERNAME }}
         password: ${{ secrets.GITLAB_ACCESS_TOKEN }}
 
-    - name: Check for breaking change approval
+    - name: Check for breaking or classification change approval
       id: check_label
+      # Override labels alone do not allow the change: someone other than the PR author must
+      # also have approved the PR's current head commit. Reviews and labels are read live from
+      # the API, so after an approval, re-run this job (or remove and re-add the label) to
+      # clear the check. `breaking-change-approved` allows structural breaking changes;
+      # `classification-change-approved` allows dataset or column classification changes.
       env:
-        HAS_BREAKING_CHANGE_APPROVAL: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change-approved') }}
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
-        if [[ "$HAS_BREAKING_CHANGE_APPROVAL" == "true" ]]; then
+        set -euo pipefail
+        pr_json=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")
+        live_head_sha=$(jq -r '.head.sha' <<< "$pr_json")
+        if [[ "$live_head_sha" != "$PR_HEAD_SHA" ]]; then
+          echo "::error::PR head has moved from ${PR_HEAD_SHA} to ${live_head_sha}; re-run on the latest commit"
+          exit 1
+        fi
+        has_breaking=$(jq -r 'any(.labels[]?; .name == "breaking-change-approved")' <<< "$pr_json")
+        has_classification=$(jq -r 'any(.labels[]?; .name == "classification-change-approved")' <<< "$pr_json")
+        if [[ "$has_breaking" == "true" || "$has_classification" == "true" ]]; then
+          # Each reviewer's latest decisive review (APPROVED, CHANGES_REQUESTED or DISMISSED) must be
+          # an approval of the current head commit. Comment-only reviews do not change a decision.
+          non_author_approvals=$(gh api --paginate --slurp \
+            "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+            | jq --arg author "$PR_AUTHOR" --arg head_sha "$PR_HEAD_SHA" \
+              'add
+               | map(select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))
+               | sort_by(.user.login)
+               | group_by(.user.login)
+               | map(sort_by(.submitted_at) | last)
+               | map(select(.user.login != $author and .state == "APPROVED" and .commit_id == $head_sha))
+               | length')
+          if [[ "$non_author_approvals" -lt 1 ]]; then
+            labels=()
+            if [[ "$has_breaking" == "true" ]]; then
+              labels+=("breaking-change-approved")
+            fi
+            if [[ "$has_classification" == "true" ]]; then
+              labels+=("classification-change-approved")
+            fi
+            echo "::error::${labels[*]} requires a current APPROVED review on commit ${PR_HEAD_SHA} from someone other than the PR author ($PR_AUTHOR). Approve the PR, then re-run this check."
+            exit 1
+          fi
+        fi
+        if [[ "$has_breaking" == "true" ]]; then
           echo "ALLOW_BREAKS=--allow-breaking-changes" >> "$GITHUB_OUTPUT"
         else
           echo "ALLOW_BREAKS=" >> "$GITHUB_OUTPUT"
+        fi
+        if [[ "$has_classification" == "true" ]]; then
+          echo "ALLOW_CLASSIFICATION_CHANGES=--allow-classification-changes" >> "$GITHUB_OUTPUT"
+        else
+          echo "ALLOW_CLASSIFICATION_CHANGES=" >> "$GITHUB_OUTPUT"
         fi
 
     - name: Run check script in Docker container
@@ -58,15 +110,19 @@ jobs:
         HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
         ALLOW_BREAKS: ${{ steps.check_label.outputs.ALLOW_BREAKS }}
+        ALLOW_CLASSIFICATION_CHANGES: ${{ steps.check_label.outputs.ALLOW_CLASSIFICATION_CHANGES }}
       run: |
         extra_args=()
         if [[ -n "$ALLOW_BREAKS" ]]; then
           extra_args+=("$ALLOW_BREAKS")
+        fi
+        if [[ -n "$ALLOW_CLASSIFICATION_CHANGES" ]]; then
+          extra_args+=("$ALLOW_CLASSIFICATION_CHANGES")
         fi
         docker run --rm \
           -v "$WORKSPACE/main:/workspace/main" \
           -v "$WORKSPACE/pr:/workspace/pr" \
           -e HEAD_REPOSITORY="$HEAD_REPOSITORY" \
           -e HEAD_BRANCH="$HEAD_BRANCH" \
-          registry.gitlab.com/datasurface-inc/datasurface/datasurface:v1.51.3 \
+          registry.gitlab.com/datasurface-inc/datasurface/datasurface:v1.56.2 \
           python -P -m datasurface.entrypoints.action /workspace/main /workspace/pr "${extra_args[@]}"

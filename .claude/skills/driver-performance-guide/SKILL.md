@@ -46,7 +46,7 @@ psycopg[binary]==3.2.9   # NOT psycopg2-binary
 psycopg3 must be available in the Airflow worker image because DataSurface code is imported at DAG parse time. If using the community Airflow Helm chart, build a custom image:
 
 ```dockerfile
-FROM apache/airflow:3.3.0
+FROM apache/airflow:3.4.0
 RUN pip install psycopg[binary]==3.2.9
 ```
 
