@@ -43,6 +43,12 @@ Parameters:
     MaxLength: 128
     Description: Password for the PostgreSQL database (8-128 characters)
     
+  PostgresEngineVersion:
+    Type: String
+    Default: '17.12'
+    AllowedPattern: '^[0-9]+(\.[0-9]+)?$'
+    Description: RDS PostgreSQL engine version. AWS retires minor versions, so check aws rds describe-db-engine-versions --engine postgres in your region if a deploy rejects this one.
+
   KubernetesDeploymentType:
     Type: String
     Default: EKS-EC2
@@ -289,6 +295,13 @@ Resources:
           ToPort: 5432
           SourceSecurityGroupId: !Ref EKSClusterSecurityGroup
           Description: PostgreSQL access from EKS cluster
+        # Managed node groups without a launch template, and Fargate pods, use the
+        # EKS-managed cluster security group, not EKSClusterSecurityGroup.
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !GetAtt DataSurfaceEKSCluster.ClusterSecurityGroupId
+          Description: PostgreSQL access from EKS-managed cluster security group (nodes and pods)
       SecurityGroupEgress:
         - IpProtocol: -1
           CidrIp: 0.0.0.0/0
@@ -305,7 +318,7 @@ Resources:
       DBInstanceIdentifier: !Sub "${AWS::StackName}-postgres"
       DBInstanceClass: db.t3.medium
       Engine: postgres
-      EngineVersion: '16.10'
+      EngineVersion: !Ref PostgresEngineVersion
       AllocatedStorage: 100
       StorageType: gp3
       StorageEncrypted: true
