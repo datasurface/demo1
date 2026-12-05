@@ -1,0 +1,41 @@
+[
+  {
+    "dsgName": "Inputs",
+    "workspace": "OrderQualityCheck",
+    "assignments": [
+      {
+        "dataPlatform": "SCD4",
+        "documentation": "Inputs of the order quality check",
+        "productionStatus": "NOT_PRODUCTION",
+        "deprecationsAllowed": "NEVER",
+        "status": "PROVISIONED"
+      }
+    ]
+  },
+  {
+    "dsgName": "Clean",
+    "workspace": "OrderReporting",
+    "assignments": [
+      {
+        "dataPlatform": "SCD4",
+        "documentation": "Clean orders for reporting",
+        "productionStatus": "NOT_PRODUCTION",
+        "deprecationsAllowed": "NEVER",
+        "status": "PROVISIONED"
+      }
+    ]
+  },
+  {
+    "dsgName": "Poison",
+    "workspace": "OrderQualityMonitor",
+    "assignments": [
+      {
+        "dataPlatform": "SCD4",
+        "documentation": "Rejected orders for data stewards",
+        "productionStatus": "NOT_PRODUCTION",
+        "deprecationsAllowed": "NEVER",
+        "status": "PROVISIONED"
+      }
+    ]
+  }
+]
