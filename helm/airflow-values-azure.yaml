@@ -228,3 +228,12 @@ webserver:
     lastName: User
     email: admin@example.com
     password: PLACEHOLDER_AIRFLOW_ADMIN_PASSWORD
+
+# helm/apply-airflow.sh installs with --atomic (wait for Ready). The chart's default
+# post-install hooks for these jobs would only run after every pod is Ready, while the
+# pods wait in wait-for-airflow-migrations for the migration, so the install deadlocks
+# and rolls back. Run them as ordinary Jobs instead.
+migrateDatabaseJob:
+  useHelmHooks: false
+createUserJob:
+  useHelmHooks: false

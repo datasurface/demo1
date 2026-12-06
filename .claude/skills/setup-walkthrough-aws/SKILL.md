@@ -415,6 +415,10 @@ helm/apply-airflow.sh
 rm -f /tmp/airflow-values-aws.yaml
 ```
 
+The values file sets `migrateDatabaseJob.useHelmHooks=false` and `createUserJob.useHelmHooks=false`.
+Keep them: `apply-airflow.sh` installs with `--atomic`, and as Helm post-install hooks the migration
+would wait for pods that are themselves waiting for the migration, so the install times out and rolls back.
+
 The default worker count follows the nodes currently eligible for untainted Airflow workers. For
 a dedicated or autoscaled node group, add its selector/tolerations to the values and set the
 desired baseline explicitly. Topology spreading distributes workers across eligible hosts; no
