@@ -176,11 +176,16 @@ parameters:
   provisioningMode: efs-ap
   fileSystemId: ${EFS_FILE_SYSTEM_ID}
   directoryPerms: "0755"
-  uid: "50000"
-  gid: "50000"
+  uid: "1000"
+  gid: "1000"
 volumeBindingMode: Immediate
 YAML
 ```
+
+The access point uid/gid must match the PSP's `podRunAsUser`/`podRunAsGroup` (default 1000:1000). EFS
+access points present every file as the access point's owner, so with any other value ring 1's
+`cache-permissions` init container finds the cache owned by the wrong uid and fails. Airflow (uid 50000)
+still writes to its `efs-sc` volumes because the access point maps every client to its own uid.
 
 `GitCacheConfig` uses this class for two dynamically provisioned RWX claims. With demo1 defaults,
 EFS must create separate access points for `git-cache-pvc` and
